@@ -1,21 +1,38 @@
-# OMP Fork：项目简介与内网快启 {#quick-start}
+# OMP Fork 内网快启 {#quick-start}
 
-## 1. 与上游的差异和贡献 {#upstream}
+## 网络与分发 {#network-and-distribution}
 
-截至 2026-11-22，本 Fork 的 `main`（`28fdf1a48d`）比上游 `main`（`e1a9f4b41d`）领先 **1,573 个提交**（含合并提交），落后 0 个。`jchanghong023` 向上游提交了 **81 个 PR**。
+内网没有互联网，不能直接访问 CNB、npm 或其他公网源。发布物需由有外网权限的机器下载后人工传入内网，再复制到目标机的 `PATH` 目录运行（Linux 为 `omp`，Windows 为 `omp.exe`）。内网机器有内部局域网和浏览器，可访问内网 HTTP(S) 服务，但不能访问公网。
 
-## 2. 项目哲学 {#philosophy}
+以下安装器和 `omp update` 仅适用于能访问 CNB 的机器；红区按“红区”一节人工传入并运行二进制。
 
-做一个个人开箱即用的 Agent：从红区 CentOS 7 到黄区 Windows 和自己的 Linux 机器，都用同一个 OMP。**默认零配置**：无需手写 OMP 配置文件，红区特殊环境优化。
+## 安装与更新 {#download}
 
-## 3. 下载 {#download}
+Fork 仅从公开的 [CNB Releases](https://cnb.cool/jchanghong/bin/-/releases) 分发 Windows x64 和 Linux glibc x64 预编译二进制，不提供 npm 或源码安装。外网侧安装和更新均匿名访问 CNB，自定义更新源也须公开；内网侧不访问 CNB。在 [fork 源码](https://cnb.cool/jchanghong/oh-my-pi)目录中运行下列安装器。
 
-- [CNB 下载](https://cnb.cool/jchanghong/bin/-/releases)：优先下载，发布更快。
-- [GitHub Releases](https://github.com/jchanghong023/oh-my-pi/releases)：定期同步。
+Linux（glibc x64）：
 
-## 4. 红区快速使用 {#red-zone}
+```sh
+sh scripts/install.sh --binary
+```
 
-在 CentOS 7 上将 `omp-linux-x64` 安装为 `PATH` 上的 `omp`。红区必配 `OMP_OFFLINE` 和 `OMP_CONFIG_ROOT`：下面两行 `setenv` 可放入 `.cshrc`，其余命令在 tcsh 终端执行。代理就绪后再运行 `omp`：
+Windows x64（PowerShell）：
+
+```powershell
+.\scripts\install.ps1 -Binary
+```
+
+默认使用 CNB 的 `omp` 发布；也可用 Linux `--ref <tag>` 或 Windows `-Ref <tag>` 指定已有版本标签。独立二进制可用 `omp update --check` 检查，再用 `omp update` 更新；设置 `OMP_OFFLINE` 时两者均不可用。包管理器安装需改用 fork 安装器。完成后用 `omp --version` 核对 PATH 实际命中的版本。
+
+安装器和更新器发起的 CNB 发行元数据、下载跳转和安装包下载均跳过 TLS 证书校验。替换前继续校验安装包和适用的校验和。其余运行时 TLS 边界见[运行规格](https://github.com/jchanghong023/oh-my-pi/blob/main/openspec/specs/fork-runtime/spec.md#requirement-https-证书策略的适用范围)。
+
+### 嵌入式 SDK {#sdk}
+
+CNB 的 `omp` 发布提供 `omp-sdk-win32-x64.zip`（需 AVX2）和 `omp-sdk-linux-x64.zip`（glibc 2.17 baseline）。这两包用于编译宿主，不是 CLI 安装包。把宿主入口放在解包目录内，[按上游 SDK 示例导入](https://github.com/jchanghong023/oh-my-pi/blob/main/README.md#sdk--embed-in-node)，用 `omp-sdk.json` 指定的 Bun 版本运行 `bun scripts/compile-sdk-host.ts <entry.ts> <output>`；Windows 输出以 `.exe` 结尾，编译使用包内预编译 native addon。
+
+## 红区 {#red-zone}
+
+在 CentOS 7 上，把人工传入的 `omp-linux-x64` 复制为 `PATH` 上的 `omp`。红区没有互联网，安装器和 `omp update` 都无法访问 CNB。红区必配 `OMP_OFFLINE` 和 `OMP_CONFIG_ROOT`：下面两行 `setenv` 可放入 `.cshrc`，其余命令在 tcsh 终端执行。代理就绪后再运行 `omp`：
 
 ```tcsh
 setenv OMP_OFFLINE 1
@@ -29,71 +46,88 @@ omp
 ### 环境变量与数据 {#environment}
 
 - `OMP_CONFIG_ROOT`：持久数据目录，存放配置、凭据和会话。
-- `OMP_CACHE_DIR`：可选性能目录；红区 Linux 默认使用 `/dev/shm/omp-<UID>`，缓存、统计、日志和运行依赖直接存内存，而不是网络磁盘。
-- `OMP_SKILLS_DIR`：可选团队共享技能目录；用 `/extensions` 查看或启停共享技能，不改共享文件。
+- 红区 Linux 的性能数据使用 `/dev/shm/omp-<UID>`，包括模型目录缓存 `agent/models.db`、统计和日志。JS eval 的 `bun` 占位脚本和 WebKit 主程序仍使用原有的可执行路径。其他环境沿用原有目录规则。
 
-红区模式会暂时关闭 Web Search、Browser（含 `/crawl`）和 Fetch；本地文件和已配置、可达的内网服务仍可使用。
+红区模式会暂时关闭 OMP 的 Web Search 和 Browser 工具，不影响机器浏览器访问内部局域网系统。可以让 Agent 用 `read` 读取可达的内网 HTTP(S) 地址，`fetch.enabled` 默认开启，并遵循你的显式设置。
 
-## 5. 黄区快速使用 {#yellow-zone}
+红区默认关闭终端程序状态通知（OSC 7501），防止不兼容的终端把 `7501…state=working…` 显示成输入。旧版或曾手动开启时，可运行 `omp config set terminal.programStatus false`，然后重启 OMP。
+
+## 黄区 {#yellow-zone}
+
+### 从 CNB 一键安装最新版 {#cnb-install}
+
+无需提前下载文件、克隆源码或安装 Bun。打开对应终端，复制下面**对应的一整块命令**，粘贴并按回车。命令从 CNB 下载并执行 fork 安装器；安装器从 [`omp` 发布](https://cnb.cool/jchanghong/bin/-/releases)下载当前平台的独立版，校验后安装。只运行下面需要的一个入口。
+
+Windows 使用系统代理；Linux Bash 使用 `https_proxy` / `HTTPS_PROXY` 等代理环境变量，`no_proxy` / `NO_PROXY` 指定直连地址。未配置代理时直接连接 CNB。若企业代理拦截 HTTPS，下载安装器前须配置系统信任的企业根证书。
+
+#### Windows x64：打开终端 {#windows-terminal}
+
+1. 按 **Win + X**，选择 **终端（管理员）**，在确认窗口点「是」。较旧的 Windows 可能显示 **Windows PowerShell（管理员）**。默认安装到当前用户目录，不需要管理员权限；也可选择不带「管理员」的入口。
+2. 点击 Windows 终端标签栏 `+` 旁的下拉箭头，选择对应终端。找不到选项时，可按 **Win + R**，输入 `pwsh`（需已安装 PowerShell 7）、`powershell`（Windows PowerShell 5.1）或 `cmd`，再按回车。
+
+**Windows 升级不用先退出 OMP。** 有新版时，可以直接运行下面任一 Windows 安装命令。安装器不会结束正在运行的 OMP 进程：它会先移开旧的 `omp.exe`，再把校验后的新版放到原路径。已有会话继续运行旧版，从该安装路径新启动的 OMP 使用新版。如果文件占用导致无法移开旧文件，安装器会保留旧版并提示关闭占用程序后重试。
+
+#### PowerShell 7 {#powershell-7}
+
+```powershell
+& ([ScriptBlock]::Create((Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop 'https://cnb.cool/jchanghong/oh-my-pi/-/git/raw/main/scripts/install.ps1').Content)) -Binary
+```
+
+#### Windows PowerShell 5.1 {#powershell-5-1}
+
+```powershell
+& {
+    $tls = [Net.ServicePointManager]::SecurityProtocol
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = $tls -bor [Net.SecurityProtocolType]::Tls12
+        & ([ScriptBlock]::Create((Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop 'https://cnb.cool/jchanghong/oh-my-pi/-/git/raw/main/scripts/install.ps1').Content)) -Binary
+    } finally {
+        [Net.ServicePointManager]::SecurityProtocol = $tls
+    }
+}
+```
+
+#### 命令提示符（CMD） {#cmd}
+
+这一行直接粘贴到 CMD，不需要先手动切换到 PowerShell：
+
+```bat
+powershell.exe -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; & ([ScriptBlock]::Create((Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop 'https://cnb.cool/jchanghong/oh-my-pi/-/git/raw/main/scripts/install.ps1').Content)) -Binary"
+```
+
+#### Linux Bash（glibc x64） {#linux-bash}
+
+打开 Bash 终端，粘贴整段（需要 `curl`）：
+
+```bash
+(
+    set -e
+    installer=$(mktemp)
+    trap 'rm -f -- "$installer"' EXIT
+    curl -q -fsSL --proto '=https' --proto-redir '=https' --max-time 60 \
+        'https://cnb.cool/jchanghong/oh-my-pi/-/git/raw/main/scripts/install.sh' -o "$installer"
+    bash "$installer" --binary
+)
+```
+
+安装完成后，新开一个终端运行 `omp --version`。Linux 如果提示安装目录不在 `PATH`，按安装器输出的命令设置后再检查版本。
+
+### 环境变量与认证 {#authentication}
 
 - `OMP_CONFIG_ROOT`：可选，指定持久数据目录。
 - `ASCEND_API_KEY`：仅使用 Ascend 时设置。
+- Windows 上使用 CodeAgent 时，令牌从当前用户注册表读取。认证失败后 OMP 会重新读取一次，供后续请求使用，不会自动重试当前请求。见 [CodeAgent 认证规格](https://github.com/jchanghong023/oh-my-pi/blob/main/openspec/specs/model-providers/spec.md#requirement-windows-codeagent-模型)。
 
-## 6. 本 Fork 的主要功能 {#features}
+## 常用 fork 入口 {#features}
 
-### 启动与交互 {#startup}
+- **界面**：按 `Ctrl+Shift+O` 或输入 `/display`，按「详细 → 精简 → 纯聊天 → 紧凑」循环；也可用 `/display detailed` 或 `/display concise` 直达。
+  - `/display clean`：专注对话，不显示工具和思考。
+  - `/display compact`（默认）：对话区与纯聊天相同，输入框上方显示当前状态和目标、最近工具输出及本轮 Diff。`Ctrl+O` 优先展开本轮 Diff。
+  - `Shift+Tab` 切换计划模式。
+- **内网协作**：`/collab2 1234` 开房，`/collab2 join 1234` 加入。仅在可信隔离内网使用。`OMP_OFFLINE` 为 `1`、`true`、`yes` 或 `on` 时连接 `10.239.93.104:9333`（忽略首尾空白及大小写），否则连接 `127.0.0.1:9333`。双方须连接同一服务器。
+- **画布**：`/sketch` 手绘或贴图标注。红区按提示手动打开本机地址；结果作为 PNG 加入草稿，手动发送，附加前可按 `Esc` 取消。
+- **隔离与确认**：`omp -P work` 隔离配置与会话；`omp --approval-mode always-ask` 要求确认工具标记的危险操作；`/workspace` 仅提醒写入范围，不是沙箱。
+- **需求与知识**：在项目目录启动 OMP，用 `/skill:openspec-propose` 起草变更。项目尚未初始化时，可在会话中请 Agent 初始化 OpenSpec。内置技能默认直接调用 `openspec` 工具，关闭 Bash 后仍可使用；工作流遵循上游 schema，并按普通技能发现规则列出。`omp openwiki code --init` 生成仓库 Wiki；要让 Agent 查询已有 Wiki，先运行 `omp config set openwiki.tools.enabled true`。
+- **编排**：用 `/loopn` 循环提交一条或多条指令；[Goal Autopilot](https://github.com/jchanghong023/oh-my-pi/blob/main/openspec/specs/spec-driven-orchestration/spec.md#requirement-无人值守目标的生命周期) 用于无人值守长任务。
 
-- **启动提速与红区 NFS 优化**：在上游已经很快的基础上继续减少启动等待，并针对红区 NFS 优化交互响应。
-- **中文终端与三种显示模式**：常用设置、模型选择和授权界面用中文；`/display clean` 专注聊天，`/display compact`（默认）显示活动与本轮 Diff，`/display detailed` 查看完整工具记录。
-- **内网群聊**：用 `/collab2 1234` 开房、`/collab2 join 1234` 加入，多人可向同一个 Agent 发消息。
-- **危险操作确认**：用 `omp --approval-mode guarded` 启动，普通工具调用自动放行，工具标记的危险操作仍需确认。
-- **中文语音输入**：语音转写默认使用中文。
-- **LSP 按需启用**：默认关闭；有可用语言服务器时，用 `omp config set lsp.enabled true` 开启定义、引用和诊断查询。
-
-### 内置开源工具与技能 {#tools-and-skills}
-
-- **OpenSpec**：内置需求管理，用 `omp openspec init` 初始化项目，再用 `/skill:openspec-propose` 起草变更。
-- **OpenWiki**：用 `omp openwiki code --init` 生成中文代码 Wiki，之后可以直接在聊天里问项目架构。
-- **Superpowers**：内置开源开发工作流，用 `/skill:brainstorming` 梳理方案。
-- **测试插件（Developer Test Agent）**：用 `/dt` 生成或修复 Python、Java、C/C++ 和 Go 单元测试。
-- **复用 Codex 技能**：默认发现已有的 Codex 用户技能，无需复制。
-- **内置记忆**：红区启用记忆后可直接复用公司向量模型，无需另配。
-
-### 多代理与无人值守 {#multi-agent}
-
-- **Team**：用 `/team <需求>` 发起多代理独立调查和交叉评审，只讨论方案，不改代码。
-- **Goal Autopilot**：用 `/goal-autopilot <目标>` 运行无人值守长任务，自动审批，自动回答AI问题。
-- **按清单执行**：用 `/todoloop tasks.md` 按组执行 Markdown 待办。
-- **按需编排**：`/orchestrate` 拆解并分派任务，`/workflowz` 组织批量工作，`/ultrathink` 深入分析。
-
-### 个人内置技能与命令 {#other-commands}
-
-- **需求与设计**：`/skill:jch-grill-me` 澄清需求，`/skill:jch-grill-todo` 生成任务清单，`/skill:jch-codebase-design` 设计模块与接口。
-- **大仓审查**：`/skill:big-review-scan` 把仓库或 Fork 改动拆分初审，`/skill:big-review-verify` 对照源码复核发现。
-- **独立使用档案**：用 `omp -P work` 启动，隔离配置和会话。
-- **画布**：用 `/sketch` 手绘或贴图标注后添加为附件。
-- **控制改动**：`/minimal` 要求最小充分改动和验证；`/workspace` 提醒 Agent 限定写入范围，不是沙箱。
-- **切换工作树**：`/wt <分支>` 切换会话工作树，不搬动或清理未提交的改动。
-- **网页转 Markdown**：`/crawl <URL>` 不调用模型，直接爬内网保存网页内容。
-- **循环与输入法**：`/loopn "检查" "复核"` 轮换提示词（`Esc` 停止）；`/jchime` 排查 Linux IBus/X11 中文输入问题。
-
-## 7. 上游常用快捷键和内置命令 {#upstream-shortcuts}
-
-快捷键按本 Fork 的默认绑定列出。
-
-- `Esc`：中断当前任务。
-- `Esc Esc`：输入框为空时打开对话回退面板。
-- `Ctrl+T`：临时切换当前会话的模型。
-- `Shift+Tab`：切换计划模式。
-- `Ctrl+O`：展开或收起改动或工具详情。
-- `Ctrl+Q`：将后续消息加入队列。
-- `Ctrl+R`：搜索历史提示词。
-- `Alt+E`：切换模型的思考等级。
-- `← ←`：输入框为空时连按两次左方向键，打开子代理面板；在子代理视图中返回主会话。
-- `@`：搜索并引用项目文件。
-- `/new`：新建会话。
-- `/delete`：直接删除当前会话的历史记录及其附件，并开启新会话；不会弹出确认。
-- `/resume`：恢复历史会话。
-- `/tree`：查看并切换当前会话的分支。
-- `/rename <标题>`：给当前会话改名。
-- `/copy`：从对话中选择文字或代码复制。
+更多见[个人命令规格](https://github.com/jchanghong023/oh-my-pi/blob/main/openspec/specs/personal-commands/spec.md)、[已批准需求](https://github.com/jchanghong023/oh-my-pi/tree/main/openspec/specs)与[上游快捷键](https://github.com/jchanghong023/oh-my-pi/blob/main/docs/keybindings.md)；fork 绑定以上述差异为准。
