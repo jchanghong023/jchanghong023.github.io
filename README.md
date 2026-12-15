@@ -1,6 +1,6 @@
 # 研发工具简明指南
 
-面向同事的中文网站，收录「OMP 新手使用指南」、Rust Knowledge Server README、JchTools 功能、JCH 技能目录和 OpenSpec 中文文档。发布于 <https://jchanghong023.github.io/>，使用 VitePress 默认主题。
+面向同事的中文网站，收录「OMP 新手使用指南」、Rust Knowledge Server README、秒启工具箱（JchTools）、JCH 技能目录和 OpenSpec 中文文档。发布于 <https://jchanghong023.github.io/>，使用 VitePress 默认主题。
 
 ## 本地维护
 

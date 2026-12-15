@@ -126,6 +126,13 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
         @focus="reactBriefly"
         ><span>知识库</span></a
       >
+      <a
+        class="path"
+        href="/jchtools/"
+        @mouseenter="reactBriefly"
+        @focus="reactBriefly"
+        ><span>秒启工具箱</span></a
+      >
     </nav>
   </main>
 </template>
@@ -338,11 +345,14 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
       max(8%, env(safe-area-inset-bottom)) max(8%, env(safe-area-inset-left));
     width: auto;
     transform: none;
-    flex-direction: row;
-    gap: 5%;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    column-gap: 6%;
+  }
+  .path:first-child {
+    grid-column: 1 / -1;
   }
   .path {
-    flex: 1 0 auto;
     gap: 8px;
     min-height: 54px;
     padding: 0.35em 0;

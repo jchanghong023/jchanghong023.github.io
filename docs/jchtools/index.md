@@ -1,4 +1,4 @@
-# JchTools 有哪些功能 {#features}
+# 秒启工具箱（JchTools） {#features}
 
 Windows 本地工具箱。[下载安装包或便携版](https://github.com/jchanghong023/JchTools/releases)。
 
