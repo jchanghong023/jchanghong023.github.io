@@ -1,8 +1,18 @@
-# OMP Fork：项目简介与内网快启 {#quick-start}
+# omo新手指南 {#quick-start}
+
+**这份指南只介绍你能用到的功能、操作步骤和实际效果，不讲技术实现。**
+
+OMP 可以在项目目录里回答问题、读写文件和运行命令。第一次使用，先选[安装方式](#download)，再试着[提一个问题](#first-chat)。
+
+以 `omp` 开头的命令在电脑终端运行，以 `/` 开头的命令在 OMP 输入框里使用。WeLink 群命令会单独标明。
+
+[用手机操作 OMP](#welink) · [常用快捷键和命令](#upstream-shortcuts)
 
 ## 1. 与上游的差异和贡献 {#upstream}
 
-截至 2026-11-22，本 Fork 的 `main`（`28fdf1a48d`）比上游 `main`（`e1a9f4b41d`）领先 **1,573 个提交**（含合并提交），落后 0 个。`jchanghong023` 向上游提交了 **81 个 PR**。
+本 Fork 每天自动合并上游的最新改动。
+
+截至 2026 年 12 月 15 日，`jchanghong023` 已向上游[提交 116 个 PR](https://github.com/can1357/oh-my-pi/pulls?q=is%3Apr+author%3Ajchanghong023+created%3A%3C%3D2026-12-15)。本 Fork 有 285 次独有提交。对比整个仓库，共有 1,618 个文件不同，新增 171,469 行，删除 18,634 行。
 
 ## 2. 项目哲学 {#philosophy}
 
@@ -10,44 +20,112 @@
 
 ## 3. 下载 {#download}
 
-[CNB Releases](https://cnb.cool/jchanghong/bin/-/releases) 的 `omp` 发布提供 Windows x64 和 Linux glibc x64 独立版。红区从能访问 CNB 的机器下载后手工传入；黄区能访问 CNB 时，直接运行下文的黄区安装命令。
+- **黄区 Windows** → [用 PowerShell 安装](#yellow-zone)，无需手动下载。
+- **红区内网 Linux x64（CentOS 7）** → 从 [CNB Releases](https://cnb.cool/jchanghong/bin/-/releases) 的 `omp` 发布下载 `omp-linux-x64`，传入红区后[配置启动命令](#red-zone)。
+- **外部 Linux / WSL** → [用 Bash 安装](#other-installation)。
 
-## 4. 红区快速使用 {#red-zone}
+## WeLink 使用指南 {#welink}
 
-**安装（CentOS 7 / tcsh）**。进入存放 `omp-linux-x64` 的目录，执行：
+先在黄区 Windows 11 x64 电脑上登录 WeLink。按需创建下表中的个人专用群。**群里其他人发的消息也能触发任务，请勿使用工作群。**
 
-```tcsh
-mkdir -p "$HOME/.local/bin"
-install -m 755 ./omp-linux-x64 "$HOME/.local/bin/omp"
-setenv PATH "$HOME/.local/bin:$PATH"
-omp --version
+| 想做什么                   | 发到哪个群                                   | 去哪里看回答               |
+| -------------------------- | -------------------------------------------- | -------------------------- |
+| 在手机上继续黄区电脑的对话 | `yellowomp`，见下方「黄区双向聊天」          | 黄区终端，开启接管后也回群 |
+| 把任务发到红区项目         | `redomp`，先开启黄区后台转发，再启动红区收件 | 只在红区终端查看           |
+
+**黄区准备**。需设置环境变量 `WELINK_DB_KEY`。请联系作者获取配置脚本，脚本仅在本地运行，不联网。
+
+首次使用时，先在专用群发一条「测试」，等电脑端显示后再启动。请避免同名群。如果旧群曾叫 `redomp`，即使已经改名，仍可能把旧群的消息转发到红区。遇到这种情况，请先联系作者确认，暂勿开启转发。
+
+### 1. 黄区双向聊天（yellowomp） {#yellowomp}
+
+1. 在黄区项目目录打开 PowerShell，运行 `omp --yellow-welink`。核对连接提示里的群名和群 ID。默认「WeLink 仅接收」，群消息会触发任务，回答只显示在电脑上。
+2. 想在手机上看回答，先确认电脑能运行 `welink-cli`。在电脑的 OMP 输入框里输入 `/welink on`，看到「WeLink 接管中」后，在群里发 `/status`，核对项目目录。
+3. 在群里发文字、图片或 PDF。比如发一张截图，紧接着发「请解释这条报错」。最后一条消息发出约 2 秒后，OMP 会一起处理。回复开头有 `【OMP】`，自己发消息时不要加这个前缀，否则消息会被忽略。
+
+**仅在接管时可用的群命令**
+
+每条命令单独发一条纯文字消息。只有 `/move` 后面可以加一个正整数编号。
+
+| 群里发送  | 用途                                         |
+| --------- | -------------------------------------------- |
+| `/help`   | 查看这七个命令                               |
+| `/pwd`    | 查看当前工作目录                             |
+| `/list`   | 按最近使用时间列出聊过的项目目录和编号       |
+| `/move 3` | 切换到列表第 3 个目录，保留对话              |
+| `/status` | 查看模型、目录和任务状态                     |
+| `/stop`   | 中断当前任务。若正在等待后台任务，只停止等待 |
+| `/new`    | 在当前目录新建会话，保持接管                 |
+
+**切换项目**时，等任务空闲后发 `/list`，再按返回的编号发 `/move 3`。想从空白对话开始，再发 `/new`。重新接管后请先发 `/list`。
+
+**接管开关只能在电脑上操作**。在 OMP 输入框输入 `/welink` 查看状态。
+
+- 接管期间，电脑仍可中断任务、确认权限。此时完成的任务都会回群，包括接管前在电脑上发起的任务。
+- 输入 `/welink off` 恢复电脑输入并停止回群。**群消息仍会触发任务**，要停止接收，请退出这个 OMP 会话。
+
+### 2. 黄区后台转发（redomp） {#redomp}
+
+要把任务发往红区，先确认黄区电脑上的 GreeneTrans 客户端可以正常上传。在 PowerShell 运行以下命令，确认转发服务正在运行。
+
+```powershell
+omp yellow-welink start
+omp yellow-welink status
 ```
 
-**启动**。先执行到 `ide agent`，等代理就绪，再把 `/path/to/project` 换成你的项目目录，执行最后两行：
+关闭 PowerShell 后仍会转发。连续发送多条消息时，最后一条消息到达约 5 秒后才开始上传。发附件时，先确认黄区 WeLink 已下载文件。
+
+- 查看进度用 `omp yellow-welink status`。若上传失败，查看「当前错误」。显示「上传成功」后，还需在红区确认结果。
+- 停止转发用 `omp yellow-welink stop`。停机期间收到的群消息不会补发。
+
+### 3. 红区收件与执行（--welink） {#welink-receive}
+
+按第 4 节启动 IDE 代理后，把示例路径换成你的个人 NFS 目录，在红区项目目录执行以下命令。
 
 ```tcsh
 setenv OMP_OFFLINE 1
-setenv OMP_CONFIG_ROOT "$HOME/omp-data"
+setenv OMP_CONFIG_ROOT "/tmpdata/your-account/omp-data"
+omp --welink
+```
+
+终端底部出现「WeLink」后，在 `redomp` 群发「只回复 RED_OK」。看到红区 OMP 回答 `RED_OK` 就说明收件成功。**红区不会回群**，也不支持上面的七个群命令。
+
+支持 Markdown、TXT、图片和 PDF。任务进行中收到的消息会补充到当前任务。退出红区 OMP 会停止收件，黄区转发需单独停止。
+
+## 4. 红区内网 Linux（C Shell / tcsh） {#red-zone}
+
+**安装**。进入 `omp-linux-x64` 所在的个人目录。已有 `~/.tcshrc` 时，用它替换下文的 `~/.cshrc`。
+
+```tcsh
+chmod 755 ./omp-linux-x64
+echo "alias omp '$cwd/omp-linux-x64'" >> ~/.cshrc
+source ~/.cshrc
+omp --version
+```
+
+**启动**。把示例路径换成你自己的 NFS 目录，用来保存配置、登录信息和会话。请选只有自己能访问的目录。
+
+```tcsh
+setenv OMP_OFFLINE 1
+setenv OMP_CONFIG_ROOT "/tmpdata/your-account/omp-data"
 ma dmas_ide
 ide agent
+```
+
+等代理就绪，把下面的路径换成项目目录，再启动 OMP。
+
+```tcsh
 cd /path/to/project
 omp
 ```
 
-三行 `setenv` 可放入 `~/.tcshrc`。红区更新时重新传入二进制并执行安装命令。
+两行 `setenv` 可写入 `~/.cshrc`。更新时退出 OMP，在原目录替换文件并重新执行 `chmod 755 ./omp-linux-x64`，不用再添加别名。
 
-### 环境变量与数据 {#environment}
+红区无法使用公网搜索、浏览器工具和在线更新。需要查看内网页面时，可以直接把链接发给 OMP。
 
-- `OMP_CONFIG_ROOT`：持久数据目录，存放配置、凭据和会话。
-- 红区 Linux 默认将缓存、运行日志和统计放在 `/dev/shm/omp-<UID>`，避免写入网络盘。
+## 5. 黄区 Windows（PowerShell） {#yellow-zone}
 
-红区模式会暂时关闭 Web Search 和 Browser。可以让 Agent 用 `read` 读取可达的内网 HTTP(S) 地址，`fetch.enabled` 默认开启，并遵循你的显式设置。
-
-红区默认关闭终端程序状态通知（OSC 7501），防止不兼容的终端把 `7501…state=working…` 显示成输入。旧版或曾手动开启时，可运行 `omp config set terminal.programStatus false`，然后重启 OMP。
-
-## 5. 黄区快速使用 {#yellow-zone}
-
-Windows 打开普通终端，用你平时运行 OMP 的账号。Windows 和 Linux 都只需复制对应的一段。
+在 PowerShell 里运行 `$PSVersionTable.PSVersion` 查看版本，选择对应的一段执行。
 
 **PowerShell 7**
 
@@ -69,13 +147,18 @@ Windows 打开普通终端，用你平时运行 OMP 的账号。Windows 和 Linu
 }
 ```
 
-**CMD**
+**启动**。重开终端，进入项目目录。
 
-```bat
-powershell.exe -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; & ([ScriptBlock]::Create((Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop 'https://cnb.cool/jchanghong/oh-my-pi/-/git/raw/main/scripts/install.ps1').Content)) -Binary"
+```powershell
+omp --version
+omp
 ```
 
-**Linux Bash（glibc x64，需 curl）**
+**更新**。在 PowerShell 里用 `omp update --check` 检查版本。更新前退出其他 OMP 会话。如果开启了 WeLink 后台转发，先用 `omp yellow-welink stop` 停止转发，再运行 `omp update`。更新后按需重新开启转发。
+
+## 外部 Linux / WSL（Bash） {#other-installation}
+
+适用于能访问 CNB 的 x64 Linux 或 WSL 发行版，需 glibc 和 curl。
 
 ```bash
 (
@@ -88,97 +171,112 @@ powershell.exe -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol 
 )
 ```
 
-安装后重新打开终端，进入项目目录：
-
-```text
-omp --version
-omp
-```
-
-检查有没有新版，或直接更新：
-
-```text
-omp update --check
-omp update
-```
-
-- Linux 找不到 `omp` 时，执行安装器输出的 PATH 设置命令。
-- Windows 升级时可保留运行中的会话。安装器提示文件占用时，退出占用程序后重试。
-- `OMP_CONFIG_ROOT`：可选，指定持久数据目录。
-- `ASCEND_API_KEY`：仅使用 Ascend 时设置。
-
-### 其他安装入口 {#other-installation}
-
-已下载源码且能访问 CNB 时，在源码目录运行：
-
-- Linux：`sh scripts/install.sh --binary`
-- Windows：`.\scripts\install.ps1 -Binary`
-
-固定版本时分别加 `--ref <tag>` 或 `-Ref <tag>`。
-
-**把 OMP 嵌入自己的程序**。从 CNB 下载 `omp-sdk-win32-x64.zip`（需要 AVX2）或 `omp-sdk-linux-x64.zip`（glibc 2.17）。解包后，用 `omp-sdk.json` 指定的 Bun 版本运行：
-
-```text
-bun scripts/compile-sdk-host.ts <entry.ts> <output>
-```
-
-Windows 的输出文件名以 `.exe` 结尾。
+重开终端，运行 `omp --version` 查看版本。若找不到 `omp`，按安装提示设置 PATH。进入项目目录后运行 `omp`。
 
 ## 6. 本 Fork 的主要功能 {#features}
 
-### 启动与交互 {#startup}
+### 内置的开源项目和第三方插件 {#tools-and-skills}
 
-- **启动提速与红区 NFS 优化**：在上游已经很快的基础上继续减少启动等待，并针对红区 NFS 优化交互响应。
-- **终端界面与四种显示模式**：设置、模型选择、授权提示和状态栏等使用英文；欢迎区的使用提示、「提示：」、「新功能」和字体提醒保留中文。用户消息、模型回复和工具输出按原文显示。`/display clean` 专注聊天；`/display compact`（默认）显示模型与 Agent 活动、最近工具的只读输出和本轮原始 Diff；`/display concise` 精简显示工具活动；`/display detailed` 查看完整工具记录。
-- **扩展管理**：在 `/extensions` 禁用扩展会隐藏它的编辑器组件，重新启用时恢复。使用旧 TUI 组件 API 的扩展需要按 [TUI 迁移指南](https://github.com/jchanghong023/oh-my-pi/blob/main/docs/extensions.md#migrating-from-pi-tui) 更新；日常终端命令不需要迁移。
-- **内网群聊**：用 `/collab2 1234` 开房、`/collab2 join 1234` 加入，多人可向同一个 Agent 发消息。启用 `OMP_OFFLINE` 时默认连接 `10.239.93.104:9333`，否则连接 `127.0.0.1:9333`。仅在可信内网使用，开房和加入应使用同一服务器。
-- **危险操作确认**：用 `omp --approval-mode always-ask` 启动，默认对写入和执行请求确认。
-- **中文语音输入**：用 `omp setup speech` 选择支持中文的模型，例如 Whisper Base，并将 `stt.language` 设为 `zh`。
-- **LSP 按需启用**：默认关闭；有可用语言服务器时，用 `omp config set lsp.enabled true` 开启定义、引用和诊断查询。
+OMP 独立版已内置以下项目和插件。
 
-### 内置开源工具与技能 {#tools-and-skills}
+| 项目                                   | 内置功能                                                          | 常用入口                           |
+| -------------------------------------- | ----------------------------------------------------------------- | ---------------------------------- |
+| **OpenSpec**                           | 需求规格、任务清单、变更验证与归档，支持小改动的精简流程          | `/skill:openspec-propose` 起草变更 |
+| **Superpowers**                        | 头脑风暴、开发计划、测试驱动开发、系统排错和代码审查              | `/skill:brainstorming` 梳理思路    |
+| **OpenWiki**                           | 项目知识库生成、问答、增量更新和本地浏览                          | `/skill:openwiki` 项目知识库       |
+| **Developer Test Agent（第三方插件）** | 为 Python、Java、C/C++ 和 Go 生成或修复单元测试，检查覆盖率和断言 | `/dt` 单元测试                     |
+| **TermDraw**                           | 在终端绘制字符图并插入对话草稿                                    | `/termdraw` 字符画                 |
+| **pi-sketch**                          | 中文离线画板，支持手绘、粘贴截图和标注                            | `/sketch` 画板                     |
 
-- **OpenSpec**：内置需求管理，在会话中请 Agent 初始化项目，再用 `/skill:openspec-propose` 起草变更。
-- **OpenWiki**：用 `omp openwiki code --init` 生成中文代码 Wiki。Agent 的 Wiki 查询工具默认关闭，运行 `omp config set openwiki.tools.enabled true` 后，即可在聊天里让 Agent 查询已有 Wiki。
-- **Superpowers**：内置开源开发工作流，用 `/skill:brainstorming` 梳理方案。
-- **测试插件（Developer Test Agent）**：用 `/dt` 生成或修复 Python、Java、C/C++ 和 Go 单元测试。
-- **复用 Codex 技能**：可发现项目 `.codex/skills/` 下的技能，无需复制。
-- **内置记忆**：红区启用记忆且公司认证有效时，可复用公司向量模型；显式向量配置仍优先。
+### 相比上游新增的功能 {#additions}
 
-### 多代理与无人值守 {#multi-agent}
+| 场景                       | 可以做什么                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [WeLink 手机操作](#welink) | 在电脑上开启接管后，可用手机继续黄区对话、切换项目。也可以通过另一个群把消息和附件单向转发到红区执行。                                                             |
+| 内网实时协作               | 用 `/collab2 1234` 开房，同事用 `/collab2 join 1234` 加入后可查看对话、补充消息。来宾用 `/leave` 离开，主持人用 `/collab2 stop` 关房。仅限可信内网，请保管好房号。 |
+| 需求与方案                 | 用 `/requirements` 逐步明确场景和验收标准，确认后保存需求稿。用 `/solution` 把需求拆成方案，列出依赖关系。                                                         |
+| 快速查证                   | 内置只读助手 `scan`，可以查找项目证据，列出已确认和仍待核实的内容，不改文件。                                                                                      |
+| 多助手分工                 | `/team` 让多个助手分工调查、修改、审查和测试。过程中可以调整方向、追加或取消任务。                                                                                 |
+| 自动推进目标               | `/goal-autopilot` 让 OMP 在一轮结束后继续推进未完成的目标。续跑过程在对话中可见，可随时暂停。                                                                      |
+| 独立验收                   | 在 Team 或 Vibe 主会话里用 `/task-goal set` 写明目标和验收条件。独立助手核对最终答复中的交付证据，有缺项就要求继续处理。                                           |
+| 目标排队                   | 例如，当前目标进行中时，输入 `/goal-queue 补充使用说明`，OMP 会等当前目标完成后再写说明。单独输入 `/goal-queue` 查看队列。                                         |
+| 循环任务                   | `/loopn` 可以轮流重复多条指令，例如交替检查和复核，按 `Esc` 停止。                                                                                                 |
+| 调整并行任务数             | `/maxconcurrency` 可查看或临时调整当前会话同时工作的助手数量，不影响其他会话。                                                                                     |
+| 精简模式                   | `omp --pi` 只保留读写文件、执行命令、分派任务和等待结果等基础能力。                                                                                                |
+| 终端显示                   | 按 `Ctrl+Shift+O` 在四种显示模式间切换。可以只看对话，也可以查看任务进度、文件改动或完整操作记录。                                                                 |
+| 个人工作流                 | 内置需求追问、模块和接口设计、按依赖顺序运行 C Shell 脚本并核对日志的技能。                                                                                        |
 
-- **Team**：在终端界面输入 `/team <需求>`，让多个代理分工调查、修改和验收。可在同一会话追加、纠正或取消任务。
-- **Goal Autopilot**：用 `/goal-autopilot <目标>` 运行无人值守长任务。`ask` 表单连续 60 秒无输入时，采用符合提交条件的显式推荐；没有可用推荐时，由 Agent 自行判断。
-- **按需编排**：`/orchestrate` 拆解并分派任务，`/workflowz` 组织批量工作，`/ultrathink` 深入分析。
-- **同目录实例通信**：默认允许同目录的其他 OMP 实例读取子代理输出并向其发消息；不需要时运行 `omp config set task.crossInstance false`。
+### 对上游已有功能的改进 {#improvements}
 
-### 个人内置技能与命令 {#other-commands}
+- **安装与启动**。Windows 和 Linux x64 提供独立版，默认跳过设置向导。红区适配 CentOS 7 和旧终端，支持读取内网页面、查询公司知识库和用 `/jchime` 排查中文输入问题。
+- **模型选择**。红区可复用已有的 Claude 登录配置调用公司模型。黄区 Windows 可选 CodeAgent 和 Ascend，使用 Ascend 需设置 `ASCEND_API_KEY`。OpenCode Go 用户可用 `omp updateocg` 筛选免费和可用次数较多的模型。
+- **多个工作环境**。用 `omp --profile work` 单独保存工作设置和对话，同时共用已有的模型登录。注销共享账号会影响其他配置。
+- **多语言记忆**。选择 Mnemopi 记忆后，默认支持跨语言检索，例如用中文找回英文记录。
+- **切换项目分支**。`/wt` 优先复用已有工作目录。切换时，未提交的改动留在原目录，不会随对话一起搬走。
+- **Vibe 分工**。主助手负责拆分任务、分派工作、汇总结果和验收。打开子助手的对话可以查看完整任务和最终回复。
 
-- **需求与设计**：`/skill:jch-grill-me` 澄清需求，`/skill:jch-codebase-design` 设计模块与接口。
-- **独立使用档案**：用 `omp -P work` 启动，隔离配置和会话。
-- **画布**：用 `/sketch` 手绘或贴图标注。压缩期间排队的带图命令也只在本地打开画布，不会把图片发给模型。附件加入草稿前可按 Esc 取消；PNG 成功加入后，由你手动发送。
-- **控制改动**：`/minimal` 要求最小充分改动和验证；`/workspace` 提醒 Agent 限定写入范围，不是沙箱。
-- **切换工作树**：`/wt <分支>` 优先复用已有工作树；默认在源工作树旁新建，不搬动或清理未提交的改动。
-- **读取网页**：读取单个内网链接可用 `omp read <URL>`。
-- **循环与输入法**：`/loopn "检查" "复核"` 轮换提示词（`Esc` 停止）；`/jchime` 排查 Linux IBus/X11 中文输入问题。
+## 7. 常用快捷键和命令 {#upstream-shortcuts}
 
-## 7. 上游常用快捷键和内置命令 {#upstream-shortcuts}
+### 第一次对话 {#first-chat}
 
-快捷键按本 Fork 的默认绑定列出。
+在项目目录启动 OMP。已有可用模型时，直接在输入框里提问。需要选择模型时输入 `/model`。如果服务支持账号登录，可先用 `/login` 登录。
 
-- `Esc`：中断当前任务。已有排队消息时，排队消息回到输入框。
-- `Esc Esc`：输入框为空时打开对话回退面板。选定回退点会开启新会话，原会话保留。
-- `Ctrl+T`：临时切换当前会话的模型。
-- `Shift+Tab`：切换计划模式。
-- `Ctrl+O`：展开或收起改动或工具详情。
-- `Ctrl+Q`：将后续消息加入队列。
-- `Ctrl+R`：搜索历史提示词；启用 Vim 编辑模式时，普通模式下用于重做，搜索历史用 `/` 或 `?`。
-- `Alt+E`：切换模型的思考等级。
-- `← ←`：输入框为空时连按两次左方向键，打开子代理面板；在子代理视图中返回主会话。
-- `@`：搜索并引用项目文件。
-- `/new`：新建会话。
-- `/delete`：删除当前会话的历史记录及其附件，并开启新会话。
-- `/resume`：恢复当前目录及关联工作树的历史会话；不同目录即使共用同一个会话存储目录，也按记录的工作目录区分。
-- `/tree`：查看并切换当前会话的分支。
-- `/rename <标题>`：给当前会话改名。
-- `/copy`：从对话中选择文字或代码复制；长会话默认只显示最近一段，按 `a` 加载完整历史。
+**试试这个问题**
+
+> 请用中文介绍这个项目的用途，告诉我应该先读哪个文件。先不要修改文件。
+
+想让 OMP 看某个文件，输入 `@` 后选择文件，再写下问题。发送前请检查有没有密码或密钥。
+
+如果希望 OMP 在写文件或运行命令前先征求同意，启动时用 `omp --approval-mode always-ask` 代替 `omp`。
+
+### 消息输入与编辑 {#editing}
+
+| 想做什么                   | 怎么操作                                                       |
+| -------------------------- | -------------------------------------------------------------- |
+| 换行，继续写下一段         | `Alt+Enter` 或 `Shift+Enter`                                   |
+| 粘贴截图                   | `Ctrl+V`。Windows 下没反应时试试 `Alt+V`                       |
+| 找回误清空的草稿           | 用 `Ctrl+C` 清空后按 `↑` 找回。退出 OMP 后无法找回已清空的草稿 |
+| 搜索自己以前发过的问题     | `Ctrl+R`                                                       |
+| 搜索当前对话里的问题和回答 | 全屏模式下按 `Alt+/`，按 `Enter` 找下一处                      |
+| 用外部编辑器写长消息       | 已设置默认编辑器时按 `Ctrl+G`                                  |
+
+### 任务控制与模型 {#tasks}
+
+| 想做什么                       | 怎么操作                                                          |
+| ------------------------------ | ----------------------------------------------------------------- |
+| 中断当前任务                   | `Esc`                                                             |
+| 重试上一次失败的回答           | `F5` 或 `Alt+R`                                                   |
+| 等当前任务完成后再发送         | 写好消息后按 `Ctrl+Q`。**出现审批提示时，这个键会批准操作**       |
+| 取回还在排队的消息，修改后再发 | `Alt+↑` 或 `Shift+↑`                                              |
+| 临时切换模型                   | `Ctrl+T`                                                          |
+| 调整思考等级                   | `Alt+E`                                                           |
+| 切换计划模式                   | `Shift+Tab`                                                       |
+| 展开或收起本轮文件改动         | 默认紧凑模式下按 `Ctrl+O`，查看完整操作记录用 `/display detailed` |
+
+### 会话与历史记录 {#history}
+
+| 想做什么                               | 怎么操作                                          |
+| -------------------------------------- | ------------------------------------------------- |
+| 开始新对话，保留旧对话                 | `/new`                                            |
+| 重新打开 OMP 时接着上次聊              | 在终端运行 `omp --continue`                       |
+| 查找历史对话                           | `/resume` 默认显示当前项目，按 `Tab` 查看所有项目 |
+| 给对话改名                             | 例如 `/rename 登录问题排查`                       |
+| 回到之前的对话位置                     | 清空输入框后连按两次 `Esc`，选错可用 `Undo` 撤销  |
+| 查看或切换对话分支                     | `/tree`                                           |
+| 保留原对话，另试一种方案               | `/fork` 复制当前对话，在副本里继续聊              |
+| 复制对话中的文字或代码                 | `/copy`                                           |
+| 把对话保存为本地网页                   | `/export`。分享前请检查是否包含敏感信息           |
+| 查看当前对话占用了多少上下文           | `/context`                                        |
+| 对话太长，保留重点继续聊               | 等任务结束后输入 `/compact`                       |
+| 让模型从头开始，保留当前会话的历史记录 | `/clear`                                          |
+| 删除当前对话及其附件                   | `/delete`。只想另开对话时请用 `/new`              |
+
+### 设置与常见问题 {#settings}
+
+| 想做什么                   | 怎么操作               |
+| -------------------------- | ---------------------- |
+| 查看当前快捷键             | `/hotkeys`             |
+| 打开设置                   | `/settings`            |
+| 终端显示错乱时重新绘制界面 | `Alt+L`                |
+| 重启 OMP                   | `/restart`             |
+| 查看使用量统计             | 在终端运行 `omp stats` |

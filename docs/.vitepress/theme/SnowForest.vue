@@ -117,7 +117,7 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
         href="/omp/"
         @mouseenter="reactBriefly"
         @focus="reactBriefly"
-        ><span lang="en">omp</span></a
+        ><span>omo新手指南</span></a
       >
       <a
         class="path"
@@ -171,7 +171,7 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  width: clamp(150px, 15vw, 230px);
+  width: max-content;
 }
 .path {
   display: flex;
@@ -191,13 +191,6 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
 }
 .path + .path {
   border-top: 1px solid rgb(228 239 249 / 32%);
-}
-.path [lang='en'] {
-  font:
-    italic 1.48em/1 Georgia,
-    'Times New Roman',
-    serif;
-  letter-spacing: -0.035em;
 }
 .path::after {
   content: '';
@@ -346,13 +339,14 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
     width: auto;
     transform: none;
     flex-direction: row;
-    gap: 10%;
+    gap: 5%;
   }
   .path {
-    flex: 1;
+    flex: 1 0 auto;
+    gap: 8px;
     min-height: 54px;
     padding: 0.35em 0;
-    font-size: clamp(25px, 5vw, 36px);
+    font-size: min(5.6vw, 36px);
     border-bottom: 1px solid rgb(228 239 249 / 45%);
   }
   .path + .path {

@@ -5,7 +5,7 @@ export default defineConfig({
   lang: 'zh-CN',
   title: '研发工具',
   description:
-    'OMP 中文快速指南、Rust Knowledge Server、JchTools、JCH 技能及 OpenSpec 中文文档。',
+    'omo新手指南、Rust Knowledge Server、JchTools、JCH 技能及 OpenSpec 中文文档。',
   base: '/',
   cleanUrls: true,
   appearance: true,
