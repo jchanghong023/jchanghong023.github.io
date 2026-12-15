@@ -117,7 +117,7 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
         href="/omp/"
         @mouseenter="reactBriefly"
         @focus="reactBriefly"
-        ><span>omo新手指南</span></a
+        ><span>OMP 新手使用指南</span></a
       >
       <a
         class="path"
@@ -346,7 +346,7 @@ const flakes = Array.from({ length: 36 }, (_, i) => {
     gap: 8px;
     min-height: 54px;
     padding: 0.35em 0;
-    font-size: min(5.6vw, 36px);
+    font-size: min(5vw, 36px);
     border-bottom: 1px solid rgb(228 239 249 / 45%);
   }
   .path + .path {

@@ -1,6 +1,6 @@
 export const siteNavigation = [
   { text: '首页', link: '/' },
-  { text: 'omo新手指南', link: '/omp/' },
+  { text: 'OMP 新手使用指南', link: '/omp/' },
   { text: '知识库服务', link: '/rust-knowledge-server/' },
   { text: 'JchTools 功能', link: '/jchtools/' },
   { text: 'JCH 技能', link: '/jch/' },
